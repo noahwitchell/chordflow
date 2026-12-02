@@ -5,7 +5,7 @@
 - No build step, no frameworks, no npm deps. ES modules served statically.
 - Dev server: `.claude/launch.json` in ~/Claude has `chordflow` (python http.server 5181).
 - Keep the chromatic colour map (C red … B rose) as the default: Noah trains associations on it.
-- Tabs now: Clock, Grid, Ear (Wheel + Moves removed 2026-11-23, Noah only used three; they are in git history).
+- Tabs now: Ear, Clock, Grid, Keys (Wheel + Moves removed 2026-11-23; chord inspector + progression tray removed 2026-12-01 for a preset chord grid, js/views/picker.js; all in git history).
 - Verify in the browser preview at phone size (375×812) and desktop before handing back.
 - Commit after each meaningful change. Repo is PUBLIC (github.com/noahwitchell/chordflow) and served by
   GitHub Pages from main at https://noahwitchell.github.io/chordflow/ : pushing main = deploying. Bump

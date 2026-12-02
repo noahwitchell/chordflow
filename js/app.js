@@ -2,18 +2,19 @@ import { state, set, on } from './store.js';
 import * as T from './theory.js';
 import * as A from './audio.js';
 import * as C from './color.js';
-import { selectChord, playChord, addToProg, removeFromProg, clearProg, playProg, stopProg, isPlaying, playMidi } from './actions.js';
 import clock from './views/clock.js';
 import grid from './views/grid.js';
 import ear from './views/ear.js';
+import keys from './views/keys.js';
 
 const VIEWS = [
+  { v: ear, label: 'Ear' },
   { v: clock, label: 'Clock' },
   { v: grid, label: 'Grid' },
-  { v: ear, label: 'Ear' },
+  { v: keys, label: 'Keys' },
 ];
 const $ = s => document.querySelector(s);
-if (!VIEWS.some(x => x.v.id === state.view)) state.view = 'clock';
+if (!VIEWS.some(x => x.v.id === state.view)) state.view = 'ear';
 
 C.setColorMap(state.colorMap);
 A.setBalance?.(state.balance);
@@ -53,7 +54,6 @@ function showView() {
   });
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === state.view));
   document.body.classList.toggle('ear-mode', state.view === 'ear');
-  document.body.classList.toggle('grid-mode', state.view === 'grid');
   maybeHelp();
 }
 
@@ -61,6 +61,8 @@ function showView() {
 const HELP = {
   clock: { t: 'Clock: build a chord', b: `
     <p>The 12 notes in a circle. A chord is just a few of them played together.</p>
+    <p>Quickest way in: tap a <b>root</b> in the row of notes, then any chord in the grid under the clock (C, Cm, Cmaj7…) and watch the shape change.</p>
+    <p>Or build one yourself:</p>
     <ol><li>Tap <b>Clear notes</b>.</li><li>Tap <b>C</b>, then <b>E</b>, then <b>G</b>. Each note plays alone; the shape grows; the name appears (C major).</li>
     <li>Tap the middle to hear them together.</li><li>Now <b>drag the E</b> one spot over onto <b>D♯</b>: one note moved a half step and it's C minor. Drag any chosen note to try its neighbours.</li></ol>
     <p class="tip">The first note you tap is the root (the lowest note). Same notes from a different first note = a different name.</p>` },
@@ -70,6 +72,12 @@ const HELP = {
     <li>Tap <b>Invert ↑</b>: the C jumps up an octave, so E is the lowest note. Same chord, new sound: <b>C/E, 1st inversion</b>. Again: G at the bottom, 2nd inversion.</li>
     <li>Watch the numbers between notes: the gaps (3 or 4 half steps, then 5…) change as you invert, which is why each inversion has its own colour of sound.</li></ol>
     <p class="tip">Faint dots mark the same note in other octaves. Try spreading a chord out: C2, G3, E4 is still C major, just wider.</p>` },
+  keys: { t: 'Keys: chords on a piano', b: `
+    <p>The chord you pick, on a piano keyboard, each note in its colour. The numbers in the circles are <b>fingers</b>: 1 thumb, 2 index, 3 middle, 4 ring, 5 pinky.</p>
+    <ol><li>Pick a root and a chord at the bottom. It plays one note at a time (each key lights up), then all together.</li>
+    <li>Switch <b>Right hand</b>, <b>Left hand</b> or <b>Both hands</b> (left hand holds the root as an octave, right hand plays the chord).</li>
+    <li><b>Invert ↑ / ↓</b> moves the chord through its inversions, and the fingering changes with it.</li></ol>
+    <p class="tip">Tap any key to hear it. Chords with a 9th stretch past an octave: use Both hands for those.</p>` },
   ear: { t: 'Ear: train your pitch', b: `
     <p><b>Notes</b>: name the note you hear (starts with 3, adds more at 90%). <b>Degrees</b>: hear a key, name the note's place in it. <b>Sing</b>: sing a note from memory and see how close you are. <b>Imagine</b>: hear it in your head, then check. <b>Progress</b>: your stats.</p>
     <p class="tip">10 minutes a day beats an hour once a week. Do a Sing check first thing, before any music.</p>` },
@@ -128,67 +136,8 @@ function renderSheet() {
     <button class="btn wide" data-close>Done</button>`;
 }
 
-// ---- inspector ------------------------------------------------------------------
-function renderInspector() {
-  const c = state.chord, key = state.key, flats = T.usesFlats(key), t = T.CHORD_TYPES[c.type];
-  const dia = T.isDiatonic(c, key);
-  const scheme = C.schemeFor(T.chordPcs(c));
-  const midis = T.voice(c).notes;
-  const pills = t.iv.map((iv, i) => {
-    const pc = T.mod12(c.root + iv);
-    return `<button class="pill" data-midi="${midis[i] ?? 60 + pc}" style="--c:${C.noteColor(pc)}"><b>${T.noteName(pc, flats)}</b><small>${t.deg[i]}</small></button>`;
-  }).join('');
-  const canKey = c.type === 'maj' || c.type === 'min';
-  const isKey = canKey && c.root === key.tonic && (c.type === 'maj') === (key.mode === 'major');
-  $('#inspector').innerHTML = `
-    <div class="insp-top">
-      <div class="cname" style="--g:${C.chordGradient(T.chordPcs(c))}">${T.chordName(c, flats)}</div>
-      <div class="cmeta"><div><b>${t.name}</b> · <span class="roman ${dia ? '' : 'out'}">${T.romanFor(c, key)} ${dia ? `in ${T.keyName(key)}` : 'outside the key'}</span>
-        ${canKey && !isKey ? `<button class="linkbtn" data-makekey>make key</button>` : ''}</div>
-        <div class="feel">${t.feel}</div>
-        <div class="scheme"><span class="sw">${[...new Set(T.chordPcs(c))].map(pc => `<i style="background:${C.noteColor(pc)}"></i>`).join('')}</span><b>${scheme.name}</b> · ${scheme.blurb}</div></div>
-    </div>
-    <div class="row2">
-      <div class="pills">${pills}</div>
-      <div class="acts">
-        <button class="btn icon" data-play="tap" title="Play">▶</button>
-        <button class="btn primary icon" data-add title="Add to progression">+ Add</button>
-      </div>
-    </div>
-    <div class="types">${T.TYPE_ROWS.flat().map(k => `<button data-type="${k}" class="${k === c.type ? 'on' : ''}">${T.noteName(c.root, flats)}${T.CHORD_TYPES[k].sym || ''}</button>`).join('')}</div>`;
-}
-$('#inspector').addEventListener('click', e => {
-  const c = state.chord;
-  const p = e.target.closest('.pill'); if (p) return playMidi(+p.dataset.midi);
-  const pl = e.target.closest('[data-play]'); if (pl) { A.stopAll(); return playChord(c, pl.dataset.play === 'tap' ? state.tapSound : pl.dataset.play); }
-  if (e.target.closest('[data-add]')) return addToProg(c);
-  if (e.target.closest('[data-makekey]')) return set({ key: { tonic: c.root, mode: c.type === 'maj' ? 'major' : 'minor' } });
-  const ty = e.target.closest('[data-type]'); if (ty) selectChord({ root: c.root, type: ty.dataset.type });
-});
-
-// ---- progression tray -----------------------------------------------------------
-let playheadIdx = -1;
-function renderTray() {
-  const flats = T.usesFlats(state.key);
-  const chips = state.prog.map((c, i) => `
-    <div class="chip ${i === playheadIdx ? 'beat' : ''}" data-i="${i}" style="--g:${C.chordGradient(T.chordPcs(c), 0.55)}">
-      <b>${T.chordName(c, flats)}</b><small>${T.romanFor(c, state.key)}</small><span class="x" data-x="${i}">×</span></div>`).join('');
-  $('#tray').innerHTML = `
-    <button class="btn round ${isPlaying() ? 'on' : ''}" data-prog="play">${isPlaying() ? '■' : '▶'}</button>
-    <div class="chips">${chips || '<span class="empty">Tap chords, then <b>+ Add</b> to build a progression</span>'}</div>
-    ${state.prog.length ? '<button class="btn ghost" data-prog="clear">Clear</button>' : ''}`;
-}
-$('#tray').addEventListener('click', e => {
-  const x = e.target.closest('[data-x]'); if (x) return removeFromProg(+x.dataset.x);
-  const ch = e.target.closest('.chip'); if (ch) return selectChord(state.prog[+ch.dataset.i]);
-  const b = e.target.closest('[data-prog]'); if (!b) return;
-  if (b.dataset.prog === 'play') { isPlaying() ? stopProg() : playProg(); renderTray(); }
-  if (b.dataset.prog === 'clear') clearProg();
-});
-on('playhead', i => { playheadIdx = i; renderTray(); });
-
 // ---- wiring ---------------------------------------------------------------------
-function renderAll() { renderHeader(); renderInspector(); renderTray(); showView(); }
+function renderAll() { renderHeader(); showView(); }
 on('change', patch => {
   if ('balance' in patch) A.setBalance?.(patch.balance);
   if ('view' in patch) return showView();

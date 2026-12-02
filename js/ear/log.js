@@ -11,7 +11,7 @@ const DEFAULT_ANCHORS = {
 
 const defaults = () => ({
   opts: {
-    pool: 'adaptive', range: '4', timbre: 'guitar', noise: true,
+    pool: 'adaptive', range: '4', lowOct: 4, octs: 1, timbre: 'guitar', noise: true,
     degKey: 'same', degSet: 'diatonic', singPool: 'adaptive', singTol: '30',
   },
   level: 3,

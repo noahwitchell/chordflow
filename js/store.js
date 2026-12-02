@@ -5,7 +5,7 @@ const defaults = {
   key: { tonic: 0, mode: 'major' },
   chord: { root: 0, type: 'maj' },
   prog: [],
-  view: 'wheel',
+  view: 'ear',
   labels: 'note',        // 'note' | 'degree'
   colorMode: 'flash',    // 'flash' | 'hold' | 'off'
   colorMap: 'chromatic', // 'chromatic' | 'fifths'

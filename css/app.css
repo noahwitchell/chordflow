@@ -25,7 +25,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .app {
   position: relative; z-index: 1; height: 100dvh; max-width: 1240px; margin: 0 auto;
-  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto;
   padding-top: env(safe-area-inset-top);
 }
 header.top { display: flex; align-items: center; gap: 8px; padding: 10px 14px 6px; }
@@ -155,7 +155,7 @@ svg text { fill: #fff; text-anchor: middle; font-weight: 650; paint-order: strok
 .chip .x { position: absolute; right: 5px; top: 3px; font-size: 13px; opacity: 0.65; padding: 0 2px; }
 
 /* tabs */
-.tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); background: rgba(11,13,18,0.85); padding-bottom: env(safe-area-inset-bottom); }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); background: rgba(11,13,18,0.85); padding-bottom: env(safe-area-inset-bottom); }
 .tabs button { border: 0; background: transparent; padding: 12px 0; color: var(--dim); font-weight: 650; font-size: 14px; }
 .tabs button.on { color: #fff; box-shadow: inset 0 2px 0 var(--accent); }
 
@@ -195,12 +195,12 @@ body.ear-mode #inspector, body.ear-mode #tray { display: none; }
 
 /* desktop: inspector beside the view */
 @media (min-width: 980px) {
-  .app { grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  .app { grid-template-rows: auto minmax(0, 1fr) auto; }
   header.top { grid-column: 1 / -1; }
-  main { grid-column: 1; grid-row: 2; }
+  main { grid-column: 1 / -1; grid-row: 2; }
   #inspector { grid-column: 2; grid-row: 2 / span 2; align-self: start; margin: 0 14px 0 0; }
   #tray { grid-column: 1; grid-row: 3; }
-  .tabs { grid-column: 1 / -1; grid-row: 4; }
+  .tabs { grid-column: 1 / -1; grid-row: 3; }
   .types { flex-wrap: wrap; overflow: visible; }
   body.ear-mode main { grid-column: 1 / -1; }
 }
@@ -431,3 +431,51 @@ body.grid-mode #inspector { display: none; }
 /* clock: dragging a note */
 .clock { touch-action: none; }
 .clock .cnode.drag circle { stroke: var(--accent); stroke-width: 4; }
+
+/* Ear: lowest octave + how many octaves */
+.ear-controls .row.octrow { flex-wrap: nowrap; gap: 6px; }
+.ear-controls .row.octrow .seg-ctl { min-width: 0; flex-wrap: nowrap; gap: 2px; padding: 3px; }
+.octrow .seg-ctl button { padding: 7px 0; min-width: 0; }
+.octrow .seg-ctl button:disabled { opacity: 0.25; }
+.octlbl { width: 50px; flex: none; font-size: 11px; line-height: 1.15; color: var(--dim); text-align: right; }
+.octspan { width: 48px; flex: none; font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
+
+/* chord presets (Clock + Keys) */
+.picker { flex: none; padding: 4px 0 8px; width: min(560px, 100%); margin: 0 auto; }
+.proots { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; margin-bottom: 6px; }
+.proots button { height: 34px; min-width: 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,0.04); font-size: 12px; font-weight: 700; box-shadow: inset 0 -3px 0 var(--c); }
+.proots button.on { background: var(--c); border-color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+.ptypes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px 6px; }
+.ptypes .ph { font-size: 10px; color: var(--dim); text-align: center; text-transform: uppercase; letter-spacing: 0.06em; }
+.ptypes button { height: 33px; min-width: 0; padding: 0 4px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,0.05); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; overflow: hidden; }
+.ptypes button b { font-size: 14px; white-space: nowrap; }
+.ptypes button small { font-size: 9px; color: var(--dim); white-space: nowrap; }
+.ptypes button.on { background: #fff; color: #111; border-color: #fff; }
+.ptypes button.on small { color: #555; }
+#view-clock .stage { min-height: 180px; }
+
+/* Keys */
+#view-keys { gap: 6px; padding-top: 4px; }
+#view-keys .khands { flex: none; flex-wrap: nowrap; }
+.kname { flex: none; text-align: center; font-size: 13px; color: var(--dim); height: 18px; white-space: nowrap; overflow: hidden; }
+.kname b { color: var(--text); font-size: 15px; }
+.kboards { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.kb-l { font-size: 11px; color: var(--dim); margin: 0 0 2px 2px; }
+.kb-l span { opacity: 0.6; }
+.piano { width: 100%; display: block; max-height: 110px; }
+.piano .k.w rect { fill: #e9ebf0; stroke: #222; stroke-width: 1; }
+.piano .k.b rect { fill: #14161c; stroke: #000; }
+.piano .k rect { transition: filter 0.25s; }
+.piano .k.hit rect { filter: brightness(1.6) drop-shadow(0 0 6px #fff); transition: none; }
+.piano .k.on.w rect { stroke: #fff; }
+.piano .fc { fill: #fff; stroke: rgba(0,0,0,0.5); stroke-width: 1; }
+.piano .fn { font-size: 12px; font-weight: 800; fill: #111; text-anchor: middle; }
+.piano .fn.sm { font-size: 10.5px; }
+.piano .kn { font-size: 9px; font-weight: 800; fill: #fff; text-anchor: middle; paint-order: stroke; stroke: rgba(0,0,0,0.45); stroke-width: 2px; }
+.piano .kc { font-size: 8px; fill: #888; text-anchor: middle; }
+.kfing { flex: none; display: flex; gap: 4px; justify-content: center; flex-wrap: nowrap; overflow: hidden; height: 34px; align-items: center; font-size: 13px; }
+.kfing span { display: flex; flex-direction: column; align-items: center; line-height: 1.05; font-weight: 800; padding: 2px 6px; border-radius: 7px; background: rgba(255,255,255,0.05); box-shadow: inset 0 -3px 0 var(--c); }
+.kfing i { font-style: normal; font-size: 9.5px; color: var(--dim); font-weight: 600; }
+.kfing em { font-size: 11px; color: var(--accent); font-style: normal; margin-left: 4px; }
+.kacts { flex: none; display: flex; gap: 6px; justify-content: center; }
+.kacts .btn { flex: 1; padding-left: 4px; padding-right: 4px; white-space: nowrap; }

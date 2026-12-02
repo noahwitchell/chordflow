@@ -4,6 +4,7 @@ import * as T from '../theory.js';
 import * as C from '../color.js';
 import { selectChord, playMidi } from '../actions.js';
 import * as A from '../audio.js';
+import { pickerHTML, wirePicker } from './picker.js';
 
 // Notes in the order you tapped them. The first one is the root (and the lowest note).
 let el, built = [], synced = '', inv = 0, drag = null, justDragged = false; // inv = inversion step: +1 moves the lowest note up an octave
@@ -110,9 +111,6 @@ function render() {
       <text dy="${tag ? 2 : 5}">${label}</text>${tag}</g>`;
   }
 
-  el.querySelector('.hint').innerHTML = C.getMap() === 'fifths'
-    ? 'Notes in circle-of-fifths order (= the colour wheel). Tap notes to build a chord; neighbours are a 5th apart, so close colours = consonant notes. Numbers = steps of a 5th.'
-    : 'Tap notes one at a time: the <b>first one is the root</b> (lowest note), each plays alone, and the chord is named from your root. Tap the middle to hear them together. <b>Drag</b> a chosen note to another spot to swap it. Numbers = half-steps between notes.';
   el.querySelector('.stage').innerHTML = `
     <svg viewBox="-200 -200 400 400" class="clock">
       ${hueRing()}
@@ -126,6 +124,9 @@ function render() {
       ${pcs.length >= 2 ? `<text class="scheme-name" y="32">${scheme.name}</text><text class="center-play" y="52">▶ hear it</text>` : ''}
       ${v.length > 1 ? `<text class="voicing" y="198">low → high: ${v.map(m => T.midiName(m, flats)).join(' · ')}<tspan class="dimt">  (dashed ring = bass)</tspan></text>` : ''}
     </svg>`;
+  // presets: the root you're on, and the chord type when your notes spell it from that root
+  const pr = built.length ? built[0] : state.chord.root;
+  el.querySelector('.picker').innerHTML = pickerHTML(pr, nm && !nm.slash && nm.chord.root === pr ? nm.chord.type : null, flats);
   const can = built.length > 1;
   el.querySelector('[data-inv="-1"]').disabled = !can || !inRange(voicing(inv - 1));
   el.querySelector('[data-inv="1"]').disabled = !can || !inRange(voicing(inv + 1));
@@ -147,7 +148,16 @@ export default {
   mount(root) {
     el = root;
     el.innerHTML = `<div class="clock-tools"><button class="btn small" data-inv="-1" title="Highest note drops an octave">Invert ↓</button><button class="btn small" data-inv="1" title="Lowest note jumps up an octave">Invert ↑</button><span class="sp"></span><button class="btn small" data-clear>Clear notes</button></div><div class="stage"></div>
-      <p class="hint"></p>`;
+      <div class="picker"></div>`;
+    wirePicker(el.querySelector('.picker'), p => {
+      const root = p.root ?? (built.length ? built[0] : state.chord.root);
+      const nm = nameNotes(false);
+      const type = p.type ?? (nm && !nm.slash ? nm.chord.type : state.chord.type);
+      const c = { root, type };
+      built = T.chordPcs(c); inv = 0; synced = ck(c);
+      selectChord(c, { play: false });
+      render(); hear(true);
+    });
     // drag a chosen note round the ring: each spot it passes plays, the shape follows,
     // and letting go plays the new chord. A short touch without moving is still a tap.
     const stage = el.querySelector('.stage');

@@ -9,7 +9,14 @@ import { ring, seg, pct, PLAIN } from './ui.js';
 import { state, set } from '../store.js';
 
 let el, usedRef = false, mystery = null, answered = false, misses = [], t0 = 0, streak = 0, sess = { n: 0, ok: 0 }, last = null, busy = false;
-const RANGES = { '4': [4, 4], '3-5': [3, 5], '2-6': [2, 6] };
+// Old saved choices map onto lowest octave + how many octaves
+const OLD = { '4': [4, 1], '3-5': [3, 3], '2-6': [2, 5] };
+function octs() {
+  const o = data.opts;
+  if (o.lowOct == null) { const [l, n] = OLD[o.range] || [4, 1]; o.lowOct = l; o.octs = n; }
+  const lo = Math.min(7, Math.max(1, +o.lowOct)), n = Math.min(8 - lo, Math.max(1, +o.octs || 1));
+  return [lo, lo + n - 1];
+}
 const NATURALS = [0, 2, 4, 5, 7, 9, 11];
 
 function pool() {
@@ -28,7 +35,7 @@ function playMystery() {
 
 function newNote() {
   if (busy) return;
-  const pl = pool(), [lo, hi] = RANGES[data.opts.range];
+  const pl = pool(), [lo, hi] = octs();
   let pc, oct, guard = 0;
   do {
     pc = pl[Math.floor(Math.random() * pl.length)];
@@ -120,11 +127,20 @@ function balTest() {
   [36, 48, 60, 72, 84].forEach((m, i) => A.playNote(m, { at: i * 0.45, dur: 1.1, timbre, source: 'mystery' }));
 }
 
+// Two rows: the lowest octave, and how many octaves up from it. Choices that would run past
+// octave 7 stay in place but are greyed out.
+function octRows() {
+  const [lo, hi] = octs(), n = hi - lo + 1;
+  const b = (name, v, label, on, dis = false) => `<button class="${on ? 'on' : ''}" data-v="${v}" ${dis ? 'disabled' : ''}>${label}</button>`;
+  return `<div class="row octrow"><span class="octlbl">Lowest octave</span><div class="seg-ctl" data-name="lowOct">${[1, 2, 3, 4, 5, 6, 7].map(v => b('lowOct', v, v, v === lo)).join('')}</div><span class="octspan"></span></div>
+    <div class="row octrow"><span class="octlbl">Octaves</span><div class="seg-ctl" data-name="octs">${[1, 2, 3, 4, 5].map(v => b('octs', v, v, v === n, lo + v - 1 > 7)).join('')}</div><span class="octspan">C${lo}–B${hi}</span></div>`;
+}
+
 function controls() {
   const o = data.opts;
   el.querySelector('.ear-controls').innerHTML = `
     <div class="row">${seg('pool', [['adaptive', 'Grow (adaptive)'], ['naturals', 'White keys'], ['chromatic', 'All 12']], o.pool)}</div>
-    <div class="row">${seg('range', [['4', 'Octave 4'], ['3-5', 'Octaves 3–5'], ['2-6', 'Octaves 2–6']], o.range)}</div>
+    ${octRows()}
     <div class="row">
       <button class="btn primary" data-act="new">▶ New note</button>
       <button class="btn" data-act="again">↻ Again</button>
@@ -158,7 +174,9 @@ export default {
       const sc = e.target.closest('.seg-ctl[data-name] button');
       if (sc) {
         const name = sc.closest('.seg-ctl').dataset.name, v = sc.dataset.v;
+        if (sc.disabled) return;
         data.opts[name] = v === 'true' ? true : v === 'false' ? false : v;
+        if (name === 'lowOct' || name === 'octs') { data.opts[name] = +v; const lo = +data.opts.lowOct; if (lo + (+data.opts.octs) - 1 > 7) data.opts.octs = 8 - lo; }
         save(); mystery = null; controls(); paint();
         return;
       }

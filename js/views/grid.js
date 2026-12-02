@@ -5,7 +5,7 @@ import { state, set } from '../store.js';
 import * as T from '../theory.js';
 import * as C from '../color.js';
 import * as A from '../audio.js';
-import { selectChord, playMidi, addToProg } from '../actions.js';
+import { selectChord, playMidi } from '../actions.js';
 
 let el, notes = [], lowOct = 2, synced = '';
 // 'tall' = one column per octave (big buttons on a phone), 'wide' = one row per octave
@@ -97,7 +97,6 @@ function render() {
       <button class="btn" data-g="up" ${notes.length > 1 ? '' : 'disabled'} title="Move the lowest note up an octave">Invert ↑</button>
       <button class="btn" data-g="down" ${notes.length > 1 ? '' : 'disabled'} title="Move the highest note down an octave">Invert ↓</button>
       <button class="btn ghost" data-g="clear">Clear</button>
-      <button class="btn primary" data-g="add" ${a && a.chord ? '' : 'disabled'}>+ Add</button>
     </div>`;
   el.querySelector('.goctave').innerHTML = `<button class="btn small ghost" data-g="layout">${tall ? '⇆ Wide layout' : '⇅ Tall layout'}</button><span class="sp"></span>Octaves ${lowOct}–${lowOct + ROWS - 1}
     <button class="btn small" data-g="octdn" ${lowOct <= 1 ? 'disabled' : ''}>▼</button><button class="btn small" data-g="octup" ${lowOct >= 4 ? 'disabled' : ''}>▲</button>`;
@@ -136,20 +135,23 @@ export default {
     el.innerHTML = `<div class="ginfo"></div><div class="goctave"></div><div class="ggrid"></div>`;
     let lastTall = null;
     new ResizeObserver(() => { const t = isTall(); if (!el.classList.contains('active')) return; if (t !== lastTall) { lastTall = t; render(); } else fitRows(); }).observe(el);
+    // Notes toggle the instant a finger lands (not on lift), exactly where it lands, so quick
+    // corrections keep up and a slightly moving touch is never dropped. Several fingers at once work.
+    el.querySelector('.ggrid').addEventListener('pointerdown', e => {
+      if (e.button > 0) return;
+      const cell = e.target.closest('.gcell'); if (!cell) return;
+      e.preventDefault();
+      const m = +cell.dataset.m;
+      if (notes.includes(m)) { notes = notes.filter(x => x !== m); playMidi(m, { dur: 0.8, vel: 0.35 }); }
+      else { notes = [...notes, m]; playMidi(m, { dur: 1.6 }); }
+      changed();
+    });
     el.addEventListener('click', e => {
-      const cell = e.target.closest('.gcell');
-      if (cell) {
-        const m = +cell.dataset.m;
-        if (notes.includes(m)) { notes = notes.filter(x => x !== m); playMidi(m, { dur: 0.8, vel: 0.35 }); }
-        else { notes = [...notes, m]; playMidi(m, { dur: 1.6 }); }
-        return changed();
-      }
       const g = e.target.closest('[data-g]')?.dataset.g;
       if (!g) return;
       const s = [...notes].sort((a, b) => a - b);
       if (g === 'play') hear();
       if (g === 'clear') { notes = []; render(); }
-      if (g === 'add') addToProg(state.chord);
       if (g === 'layout') {
         layout = isTall() ? 'wide' : 'tall';
         try { localStorage.setItem('fretflow.gridLayout', layout); } catch {}
